@@ -1,0 +1,25 @@
+{
+  "name": "banking-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stateless REST API foundation for a banking backend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "@clerk/express": "^2.1.81",
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.3.1"
+  }
+}
