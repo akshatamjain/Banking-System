@@ -9,7 +9,7 @@ function ErrorMessage({ error }) {
 }
 
 function Header() {
-  return <header className="topbar"><Link className="brand" to="/accounts">Northstar Bank</Link><nav><NavLink to="/accounts">Accounts</NavLink><NavLink to="/transfer">Transfer</NavLink></nav><UserButton /></header>;
+  return <header className="topbar"><Link className="brand" to="/accounts">KUROSAKI Bank</Link><nav><NavLink to="/accounts">Accounts</NavLink><NavLink to="/transfer">Transfer</NavLink></nav><UserButton /></header>;
 }
 
 function AccountsPage() {

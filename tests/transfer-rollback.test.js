@@ -47,7 +47,7 @@ const makeTransactionalClient = (persistedState, failAtLedgerInsert = 2) => {
       if (statement.startsWith('UPDATE accounts SET balance = balance -')) {
         const [amount, accountId] = values;
         const key = String(accountId);
-        const updatedBalance = workingState.balances.get(key) - BigInt(Number(amount));
+        const updatedBalance = workingState.balances.get(key) - BigInt(amount);
         workingState.balances.set(key, updatedBalance);
         return {
           rowCount: 1,
@@ -58,7 +58,7 @@ const makeTransactionalClient = (persistedState, failAtLedgerInsert = 2) => {
       if (statement.startsWith('UPDATE accounts SET balance = balance +')) {
         const [amount, accountId] = values;
         const key = String(accountId);
-        const updatedBalance = workingState.balances.get(key) + BigInt(Number(amount));
+        const updatedBalance = workingState.balances.get(key) + BigInt(amount);
         workingState.balances.set(key, updatedBalance);
         return {
           rowCount: 1,
@@ -67,7 +67,7 @@ const makeTransactionalClient = (persistedState, failAtLedgerInsert = 2) => {
       }
 
       if (statement.startsWith('INSERT INTO transactions')) {
-        const transaction = { id: 'txn-1', type: values[0], amount: String(Number(values[1])) };
+        const transaction = { id: 'txn-1', type: values[0], amount: String(values[1]) };
         workingState.transactions.push(transaction);
         return { rowCount: 1, rows: [transaction] };
       }
@@ -80,8 +80,8 @@ const makeTransactionalClient = (persistedState, failAtLedgerInsert = 2) => {
         workingState.ledgerEntries.push({
           accountId: String(values[1]),
           direction: values[2],
-          amount: BigInt(Number(values[3])),
-          balanceAfter: BigInt(Number(values[4])),
+          amount: BigInt(values[3]),
+          balanceAfter: BigInt(values[4]),
         });
         return { rowCount: 1, rows: [] };
       }

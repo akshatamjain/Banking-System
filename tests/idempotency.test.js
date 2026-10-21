@@ -63,20 +63,20 @@ const makeClient = (state, acquireLock) => {
       if (statement.startsWith('UPDATE accounts SET balance = balance -')) {
         const [amount, accountId] = values;
         const account = working.accounts.get(String(accountId));
-        account.balance -= BigInt(Number(amount));
+        account.balance -= BigInt(amount);
         return { rowCount: 1, rows: [{ ...account, balance: String(account.balance) }] };
       }
       if (statement.startsWith('UPDATE accounts SET balance = balance +')) {
         const [amount, accountId] = values;
         const account = working.accounts.get(String(accountId));
-        account.balance += BigInt(Number(amount));
+        account.balance += BigInt(amount);
         return { rowCount: 1, rows: [{ ...account, balance: String(account.balance) }] };
       }
       if (statement.startsWith('INSERT INTO transactions')) {
         const transaction = {
           id: String(working.nextTransactionId++),
           type: values[0],
-          amount: String(Number(values[1])),
+          amount: String(values[1]),
           from_account_id: values[2],
           to_account_id: values[3],
           status: 'completed',
@@ -88,7 +88,7 @@ const makeClient = (state, acquireLock) => {
         working.ledgerEntries.push({
           accountId: String(values[1]),
           direction: values[2],
-          amount: BigInt(Number(values[3])),
+          amount: BigInt(values[3]),
         });
         return { rowCount: 1, rows: [] };
       }

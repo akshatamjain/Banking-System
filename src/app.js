@@ -4,6 +4,7 @@ const { clerkMiddleware } = require('@clerk/express');
 const healthRoutes = require('./routes/health.routes');
 const accountRoutes = require('./routes/account.routes');
 const transferRoutes = require('./routes/transfer.routes');
+const cleanupRoutes = require('./routes/cleanup.routes');
 const auth = require('./middleware/auth');
 const meController = require('./controllers/me.controller');
 
@@ -16,6 +17,7 @@ app.use('/health', healthRoutes);
 app.get('/me', auth, meController.getMe);
 app.use('/accounts', accountRoutes);
 app.use('/transfers', transferRoutes);
+app.use('/internal', cleanupRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
