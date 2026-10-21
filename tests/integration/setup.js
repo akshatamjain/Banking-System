@@ -1,9 +1,12 @@
+require('dotenv').config();
+
 const { Pool } = require('pg');
 const fs = require('fs/promises');
 const path = require('path');
 
 let pool;
 let testUserId = 'test_clerk_user_' + Date.now();
+let originalDatabaseUrl;
 
 const validateTestDatabase = () => {
   const testUrl = process.env.TEST_DATABASE_URL;
@@ -13,11 +16,15 @@ const validateTestDatabase = () => {
     throw new Error('TEST_DATABASE_URL must be set for integration tests');
   }
 
-  if (testUrl === prodUrl) {
-    throw new Error('TEST_DATABASE_URL must differ from DATABASE_URL to avoid wiping production data');
+  // Check if they're the same database (not just the same string)
+  const testDbName = testUrl.split('/').pop();
+  const prodDbName = prodUrl.split('/').pop();
+  
+  if (testDbName === prodDbName) {
+    throw new Error('TEST_DATABASE_URL must point to a different database than DATABASE_URL');
   }
 
-  if (!testUrl.includes('test')) {
+  if (!testDbName.includes('test')) {
     throw new Error('TEST_DATABASE_URL database name must contain "test" for safety');
   }
 };
@@ -87,7 +94,10 @@ const truncateTables = async () => {
 };
 
 beforeAll(async () => {
+  originalDatabaseUrl = process.env.DATABASE_URL;
   validateTestDatabase();
+  // Set DATABASE_URL to TEST_DATABASE_URL for the app to use
+  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
   pool = new Pool({
     connectionString: process.env.TEST_DATABASE_URL,
   });
@@ -96,6 +106,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.end();
+  // Restore original DATABASE_URL
+  if (originalDatabaseUrl) {
+    process.env.DATABASE_URL = originalDatabaseUrl;
+  }
 });
 
 beforeEach(async () => {

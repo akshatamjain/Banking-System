@@ -1,4 +1,3 @@
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.CLERK_SECRET_KEY = 'sk_test_integration';
 process.env.CLERK_PUBLISHABLE_KEY = 'pk_test_integration';
 

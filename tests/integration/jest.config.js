@@ -1,6 +1,6 @@
 module.exports = {
   testEnvironment: 'node',
-  testMatch: ['**/tests/integration/**/*.test.js'],
-  setupFilesAfterEnv: ['<rootDir>/tests/integration/setup.js'],
-  runInBand: true,
+  testMatch: ['**/*.test.js'],
+  setupFilesAfterEnv: ['./setup.js'],
+  rootDir: __dirname,
 };
