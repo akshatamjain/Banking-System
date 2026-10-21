@@ -113,6 +113,8 @@ Deploy this repository as two Vercel projects:
 2. **Frontend project**: Set the project root to `frontend/` and deploy the Vite app separately.
 3. Configure the backend's `FRONTEND_URL` with the frontend's deployed origin (scheme and hostname, with no path). Configure the frontend's `VITE_API_URL` with the backend's deployed origin.
 
+Open the frontend project's deployment URL in the browser. The backend project's root URL is the API deployment, so an Express `NOT_FOUND` response at `/` does not indicate a failed build.
+
 ### Environment Variables by Vercel Project
 
 **Backend:**

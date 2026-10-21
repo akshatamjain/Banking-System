@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "env -u NPM_CONFIG_CACHE_DIR -u npm_config_cache_dir npm ci --omit=dev",
   "rewrites": [
     { "source": "/(.*)", "destination": "/api" }
   ],
