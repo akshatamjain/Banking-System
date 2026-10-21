@@ -1,6 +1,7 @@
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/*.test.js'],
-  setupFilesAfterEnv: ['./setup.js'],
+  setupFiles: ['./setup.js'],
+  setupFilesAfterEnv: ['./setup-after-env.js'],
   rootDir: __dirname,
 };

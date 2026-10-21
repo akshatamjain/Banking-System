@@ -8,16 +8,21 @@ const readPositiveInteger = (value, fieldName) => {
   return value;
 };
 
+const readAccountId = (value, fieldName) => {
+  const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  return readPositiveInteger(parsed, fieldName);
+};
+
 const createTransfer = async (req, res, next) => {
   try {
-    const fromAccountId = readPositiveInteger(req.body?.fromAccountId, 'fromAccountId');
+    const fromAccountId = readAccountId(req.body?.fromAccountId, 'fromAccountId');
     const hasDestinationId = req.body?.toAccountId !== undefined;
     const hasDestinationNumber = req.body?.toAccountNumber !== undefined;
     if (hasDestinationId === hasDestinationNumber) {
       throw new AppError(400, 'INVALID_TRANSFER_INPUT', 'Provide exactly one of toAccountId or toAccountNumber.');
     }
     const toAccountId = hasDestinationId
-      ? readPositiveInteger(req.body.toAccountId, 'toAccountId')
+      ? readAccountId(req.body.toAccountId, 'toAccountId')
       : null;
     const toAccountNumber = hasDestinationNumber ? req.body.toAccountNumber : null;
     if (toAccountNumber !== null && (typeof toAccountNumber !== 'string' || !/^\d{1,20}$/.test(toAccountNumber))) {

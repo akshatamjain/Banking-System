@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useAuth } from '@clerk/clerk-react';
 
-const API_URL = '/api';
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(message, status, code, retryAfter) {

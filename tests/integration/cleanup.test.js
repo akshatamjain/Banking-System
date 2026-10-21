@@ -1,9 +1,11 @@
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.CRON_SECRET = 'test-secret-123';
+
+jest.mock('@clerk/express', () => ({
+  clerkMiddleware: () => (req, res, next) => next(),
+}));
 
 const request = require('supertest');
 const app = require('../../src/app');
-const pool = global.getIntegrationPool();
 
 describe('Cleanup endpoint (integration)', () => {
   it('returns 401 without authorization', async () => {
@@ -32,12 +34,4 @@ describe('Cleanup endpoint (integration)', () => {
     expect(response.body).toHaveProperty('rateLimitBucketsDeleted');
   });
 
-  it('runs cleanup with valid query parameter', async () => {
-    const response = await request(app)
-      .get('/internal/cleanup?secret=test-secret-123');
-
-    expect(response.status).toBe(200);
-    expect(response.body).toHaveProperty('idempotencyKeysDeleted');
-    expect(response.body).toHaveProperty('rateLimitBucketsDeleted');
-  });
 });

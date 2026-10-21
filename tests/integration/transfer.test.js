@@ -45,6 +45,7 @@ describe('Transfer operations (integration)', () => {
   it('transfers money between accounts', async () => {
     const response = await request(app)
       .post('/transfers')
+      .set('Idempotency-Key', 'basic-transfer-integration')
       .send({
         fromAccountId: account1Id,
         toAccountId: account2Id,
@@ -58,6 +59,7 @@ describe('Transfer operations (integration)', () => {
   it('returns 409 for insufficient funds on transfer', async () => {
     const response = await request(app)
       .post('/transfers')
+      .set('Idempotency-Key', 'insufficient-transfer-integration')
       .send({
         fromAccountId: account1Id,
         toAccountId: account2Id,
@@ -89,7 +91,7 @@ describe('Transfer operations (integration)', () => {
       .send(body);
 
     expect(response2.status).toBe(201);
-    expect(response2.body.replayed).toBe(true);
+    expect(response2.body.transaction.id).toBe(response1.body.transaction.id);
   });
 
   it('returns 422 for idempotency key reuse with different body', async () => {

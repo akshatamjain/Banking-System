@@ -4,34 +4,45 @@ const { Pool } = require('pg');
 const fs = require('fs/promises');
 const path = require('path');
 
-let pool;
-let testUserId = 'test_clerk_user_' + Date.now();
-let originalDatabaseUrl;
-
-const validateTestDatabase = () => {
-  const testUrl = process.env.TEST_DATABASE_URL;
-  const prodUrl = process.env.DATABASE_URL;
-
-  if (!testUrl) {
-    throw new Error('TEST_DATABASE_URL must be set for integration tests');
-  }
-
-  // Check if they're the same database (not just the same string)
-  const testDbName = testUrl.split('/').pop();
-  const prodDbName = prodUrl.split('/').pop();
-  
-  if (testDbName === prodDbName) {
-    throw new Error('TEST_DATABASE_URL must point to a different database than DATABASE_URL');
-  }
-
-  if (!testDbName.includes('test')) {
-    throw new Error('TEST_DATABASE_URL database name must contain "test" for safety');
+const parseDatabaseUrl = (value, name) => {
+  try {
+    const parsed = new URL(value);
+    const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+    if (!parsed.hostname || !database) throw new Error();
+    return { host: parsed.hostname, database };
+  } catch {
+    throw new Error(`${name} must be a valid PostgreSQL connection URL`);
   }
 };
 
+const testUrl = process.env.TEST_DATABASE_URL;
+if (!testUrl) {
+  throw new Error('TEST_DATABASE_URL must be set for integration tests');
+}
+
+const testDatabase = parseDatabaseUrl(testUrl, 'TEST_DATABASE_URL');
+if (!testDatabase.database.toLowerCase().includes('test')) {
+  throw new Error('TEST_DATABASE_URL database name must contain "test" for safety');
+}
+
+if (process.env.DATABASE_URL) {
+  const applicationDatabase = parseDatabaseUrl(process.env.DATABASE_URL, 'DATABASE_URL');
+  if (
+    testDatabase.host.toLowerCase() === applicationDatabase.host.toLowerCase()
+    && testDatabase.database === applicationDatabase.database
+  ) {
+    throw new Error('TEST_DATABASE_URL must point to a different host/database from DATABASE_URL');
+  }
+}
+
+// Set this before Jest imports any test module, including the Express app.
+process.env.DATABASE_URL = testUrl;
+
+let testUserId = `test_clerk_user_${Date.now()}`;
+const pool = new Pool({ connectionString: testUrl });
+
 const migrateTestDatabase = async () => {
   const migrationsDirectory = path.join(__dirname, '..', '..', 'db', 'migrations');
-
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name TEXT PRIMARY KEY,
@@ -44,18 +55,11 @@ const migrateTestDatabase = async () => {
     .sort();
 
   for (const name of migrationNames) {
-    const existing = await pool.query(
-      'SELECT 1 FROM schema_migrations WHERE name = $1',
-      [name],
-    );
-
-    if (existing.rowCount > 0) {
-      continue;
-    }
+    const existing = await pool.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name]);
+    if (existing.rowCount > 0) continue;
 
     const sql = await fs.readFile(path.join(migrationsDirectory, name), 'utf8');
     const client = await pool.connect();
-
     try {
       await client.query('BEGIN');
       await client.query(sql);
@@ -74,14 +78,10 @@ const truncateTables = async () => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    // Disable triggers temporarily to allow truncation
     await client.query('SET session_replication_role = replica');
-    await client.query('TRUNCATE TABLE ledger_entries CASCADE');
-    await client.query('TRUNCATE TABLE transactions CASCADE');
-    await client.query('TRUNCATE TABLE idempotency_keys CASCADE');
-    await client.query('TRUNCATE TABLE rate_limit_buckets CASCADE');
-    await client.query('TRUNCATE TABLE accounts CASCADE');
-    await client.query('TRUNCATE TABLE users CASCADE');
+    await client.query(`TRUNCATE TABLE
+      ledger_entries, transactions, idempotency_keys, rate_limit_buckets, accounts, users
+      RESTART IDENTITY CASCADE`);
     await client.query('SET session_replication_role = DEFAULT');
     await client.query('COMMIT');
   } catch (err) {
@@ -93,28 +93,11 @@ const truncateTables = async () => {
   }
 };
 
-beforeAll(async () => {
-  originalDatabaseUrl = process.env.DATABASE_URL;
-  validateTestDatabase();
-  // Set DATABASE_URL to TEST_DATABASE_URL for the app to use
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-  pool = new Pool({
-    connectionString: process.env.TEST_DATABASE_URL,
-  });
-  await migrateTestDatabase();
-});
-
-afterAll(async () => {
-  await pool.end();
-  // Restore original DATABASE_URL
-  if (originalDatabaseUrl) {
-    process.env.DATABASE_URL = originalDatabaseUrl;
-  }
-});
-
-beforeEach(async () => {
-  await truncateTables();
-});
-
+global.integrationPool = pool;
 global.getIntegrationPool = () => pool;
 global.getTestUserId = () => testUserId;
+global.prepareIntegrationDatabase = async () => {
+  await migrateTestDatabase();
+  await truncateTables();
+  testUserId = `test_clerk_user_${Date.now()}`;
+};

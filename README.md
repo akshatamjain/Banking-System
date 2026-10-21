@@ -90,55 +90,50 @@ cd frontend && npm run dev
 npm test
 ```
 
+The mocked suite covers Clerk authentication and ownership, cleanup authorization, transfer input validation, money transaction rollback, concurrent withdrawal locking, idempotency behavior, rate-limit responses, and history cursor boundaries.
+
 ### Integration Tests
 
 ```bash
-# Set TEST_DATABASE_URL first
-TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/banking_test npm run test:integration
+# Set TEST_DATABASE_URL to a disposable PostgreSQL database whose name contains "test".
+# If DATABASE_URL is set, the test URL must not identify the same host/database.
+$env:TEST_DATABASE_URL = "postgresql://user:password@localhost:5432/banking_test"
+npm run test:integration
 ```
 
-Integration tests require a real PostgreSQL database and test:
-- Deposit/withdraw operations
-- Insufficient funds handling
-- Concurrent withdrawals
-- Transfer rollback
-- Idempotent replay
-- Ledger UPDATE/DELETE blocking
-- Rate limiting (429)
-- History pagination
-- Balance = ledger sum
+Integration tests run serially and truncate test tables once before each test file. They require `TEST_DATABASE_URL` and cover account and ledger behavior, 50 concurrent withdrawals, transfer rollback on a database failure, concurrent requests with one idempotency key, the PostgreSQL rate limiter, transfer replay and key reuse, ledger append-only protection, history pagination, and cleanup authorization.
 
 ## Deployment
 
 ### Vercel Deployment
 
-This project uses Vercel Services to deploy both backend and frontend as a single project:
+Deploy this repository as two Vercel projects:
 
-1. **Backend Service**: Internal service with Express API
-2. **Frontend Service**: Public Vite app with API proxy
-3. **Binding**: Frontend proxies `/api/*` to backend via `BACKEND_URL`
+1. **Backend project**: Set the project root to the repository root. It serves the Express API through `api/index.js`.
+2. **Frontend project**: Set the project root to `frontend/` and deploy the Vite app separately.
+3. Configure the backend's `FRONTEND_URL` with the frontend's deployed origin (scheme and hostname, with no path). Configure the frontend's `VITE_API_URL` with the backend's deployed origin.
 
-### Environment Variables on Vercel
+### Environment Variables by Vercel Project
 
 **Backend:**
-- `DATABASE_URL` (Neon pooled connection string)
+- `DATABASE_URL` — Neon pooled connection string
 - `CLERK_PUBLISHABLE_KEY`
 - `CLERK_SECRET_KEY`
-- `FRONTEND_URL` (auto-set by Vercel)
+- `FRONTEND_URL` — manually set to the frontend deployment URL
 - `CRON_SECRET`
 
 **Frontend:**
 - `VITE_CLERK_PUBLISHABLE_KEY`
-- `BACKEND_URL` (auto-injected by binding)
+- `VITE_API_URL` — backend deployment URL
 
 ### Deployment Steps
 
-1. Run migrations against Neon directly
-2. Deploy backend service
-3. Deploy frontend service
-4. Vercel auto-sets FRONTEND_URL
-5. Vercel auto-injects BACKEND_URL binding
-6. Verify at `/health`
+1. Configure the backend project and its environment variables.
+2. Run migrations against Neon.
+3. Deploy the backend and copy its deployment origin.
+4. Configure the frontend project's `VITE_API_URL` and `VITE_CLERK_PUBLISHABLE_KEY`.
+5. Deploy the frontend, then set the backend's `FRONTEND_URL` to the frontend origin and redeploy the backend.
+6. Verify the backend at `/health` and confirm the frontend can make authenticated API requests.
 
 ### Cron Job
 
