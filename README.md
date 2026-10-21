@@ -143,6 +143,6 @@ Vercel automatically runs `/internal/cleanup` daily at midnight to:
 - Delete idempotency keys older than 24 hours
 - Delete idle rate limit buckets older than 1 day
 
-Live demo: https://your-app.vercel.app
+Live demo: https://banking-system-euvd.vercel.app/
 
-![App screenshot](docs/screenshot.png)
+![App screenshot]("C:\Users\aksha\OneDrive\Pictures\Screenshots\Screenshot 2026-10-21 164520.png")
