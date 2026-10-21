@@ -145,4 +145,4 @@ Vercel automatically runs `/internal/cleanup` daily at midnight to:
 
 Live demo: https://banking-system-euvd.vercel.app/
 
-![App screenshot]("C:\Users\aksha\OneDrive\Pictures\Screenshots\Screenshot 2026-10-21 164520.png")
+![App screenshot](docs/screenshot.png)
